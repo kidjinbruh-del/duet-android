@@ -57,7 +57,9 @@ final class TaskApi {
             // Новая индивидуальная ссылка приложения: duet://join/<token>.
             if (value.startsWith("duet://join/")) {
                 PairInvite.Credentials invitation = PairInvite.parse(value);
-                return parse(address, invitation.code(), invitation.pin());
+                String target = invitation.endpoint().isEmpty()
+                        ? address : invitation.endpoint();
+                return parse(target, invitation.code(), invitation.pin());
             }
             // Старый формат оставлен для совместимости с уже разосланными приглашениями.
             if (!value.startsWith("duet:v1|")) return parse(address, value);

@@ -66,6 +66,7 @@ public final class MainActivity extends Activity {
     private List<Task> shared = new ArrayList<>();
     private Link link;
     private PairInvite.Credentials pendingInvite;
+    private boolean autoConnect;
     private Screen page = Screen.LIST;
     private boolean sent;
     private boolean completed;
@@ -113,7 +114,10 @@ public final class MainActivity extends Activity {
         if (data == null || !"duet".equals(data.getScheme()) || !"join".equals(data.getHost())) return;
         try {
             pendingInvite = PairInvite.parse(data.toString());
-            android.widget.Toast.makeText(this, "Ссылка приглашения открыта. Введите адрес телефона-хоста.",
+            autoConnect = !pendingInvite.endpoint().isEmpty();
+            android.widget.Toast.makeText(this, autoConnect
+                            ? "Ссылка приглашения открыта. Подключаюсь…"
+                            : "Ссылка приглашения открыта. Введите адрес телефона-хоста.",
                     android.widget.Toast.LENGTH_LONG).show();
             open(Screen.PAIR);
         } catch (IllegalArgumentException error) {
@@ -187,6 +191,7 @@ public final class MainActivity extends Activity {
 
     private void disconnect() {
         pendingInvite = null;
+        autoConnect = false;
         prefs.edit().remove("base").remove("code").remove("pin").remove("shared").apply();
         link = null;
         shared = new ArrayList<>();
@@ -524,7 +529,8 @@ public final class MainActivity extends Activity {
         EditText code = field("duet://join/...",preset,340,false,InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         add(content,code,-2,7);
         label(content,"Адрес телефона-хоста",14,INK,MEDIUM,15);
-        EditText base = field("http://192.168.1.10:8765","",220,false,InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        String endpointPreset = pendingInvite == null ? "" : pendingInvite.endpoint();
+        EditText base = field("https://[::1]:8765",endpointPreset,220,false,InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         add(content,base,-2,7);
         TextView message = label(content,"",14,WINE,MEDIUM,12);
         TextView connect = action("Подключиться",16,WHITE,WINE,17, () -> {
@@ -549,6 +555,10 @@ public final class MainActivity extends Activity {
             }
         });
         add(content,connect,dp(54),12);
+        if (autoConnect) {
+            autoConnect = false;
+            ui.post(connect::performClick);
+        }
         TextView host = action("Сделать этот телефон хостом", 15, WINE, ROSE, 16, () -> {
             if (busy) return;
             PhoneHostService.enable(this);
@@ -578,7 +588,7 @@ public final class MainActivity extends Activity {
                         15, WHITE, WINE, 16, () -> {
                     String code = PhoneHostService.codes(this).sender();
                     Intent message = new Intent(Intent.ACTION_SEND).setType("text/plain");
-                    message.putExtra(Intent.EXTRA_TEXT, PairInvite.link(code, status.pin()));
+                    message.putExtra(Intent.EXTRA_TEXT, PairInvite.link(code, status.pin(), endpoint));
                     startActivity(Intent.createChooser(message, "Ссылка приглашения в «Дуэт»"));
                 });
                 add(content, share, dp(52), 12);

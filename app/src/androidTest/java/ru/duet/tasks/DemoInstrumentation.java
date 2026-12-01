@@ -49,10 +49,16 @@ public final class DemoInstrumentation extends Instrumentation {
     private void invite(Bundle result) {
         String code = "s_abcdefghijklmnopqrstuvwxyz123456";
         String pin = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-        String link = PairInvite.link(code, pin);
+        String host = "https://[2001:db8::1]:8765";
+        String link = PairInvite.link(code, pin, host);
         PairInvite.Credentials parsed = PairInvite.parse(link);
-        if (!code.equals(parsed.code()) || !pin.equals(parsed.pin())) {
+        if (!code.equals(parsed.code()) || !pin.equals(parsed.pin())
+                || !host.equals(parsed.endpoint())) {
             throw new AssertionError("Invite link round trip failed");
+        }
+        String legacy = PairInvite.link(code, pin);
+        if (!PairInvite.parse(legacy).endpoint().isEmpty()) {
+            throw new AssertionError("Legacy invite link changed");
         }
         result.putString("stream", "\nDuet invite link: " + link + "\n");
     }
