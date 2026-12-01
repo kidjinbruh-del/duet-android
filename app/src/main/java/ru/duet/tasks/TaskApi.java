@@ -54,6 +54,12 @@ final class TaskApi {
         }
 
         static Link parseInvitation(String address, String value) {
+            // Новая индивидуальная ссылка приложения: duet://join/<token>.
+            if (value.startsWith("duet://join/")) {
+                PairInvite.Credentials invitation = PairInvite.parse(value);
+                return parse(address, invitation.code(), invitation.pin());
+            }
+            // Старый формат оставлен для совместимости с уже разосланными приглашениями.
             if (!value.startsWith("duet:v1|")) return parse(address, value);
             String[] fields = value.split("\\|", -1);
             if (fields.length != 4 || !fields[2].startsWith("s_") || fields[3].isEmpty()) {

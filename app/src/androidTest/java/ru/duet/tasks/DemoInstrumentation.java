@@ -36,13 +36,25 @@ public final class DemoInstrumentation extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             activity = startActivitySync(intent);
             waitForIdleSync();
-            if ("host".equals(mode)) host(result);
+            if ("invite".equals(mode)) invite(result);
+            else if ("host".equals(mode)) host(result);
             else demo(result);
             finish(Activity.RESULT_OK, result);
         } catch (Exception | AssertionError error) {
             result.putString("stream", "\nDuet test failed: " + error);
             finish(Activity.RESULT_CANCELED, result);
         }
+    }
+
+    private void invite(Bundle result) {
+        String code = "s_abcdefghijklmnopqrstuvwxyz123456";
+        String pin = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        String link = PairInvite.link(code, pin);
+        PairInvite.Credentials parsed = PairInvite.parse(link);
+        if (!code.equals(parsed.code()) || !pin.equals(parsed.pin())) {
+            throw new AssertionError("Invite link round trip failed");
+        }
+        result.putString("stream", "\nDuet invite link: " + link + "\n");
     }
 
     private void demo(Bundle result) throws Exception {

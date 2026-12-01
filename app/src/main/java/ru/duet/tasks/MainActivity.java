@@ -65,6 +65,7 @@ public final class MainActivity extends Activity {
     private List<Task> demo = new ArrayList<>();
     private List<Task> shared = new ArrayList<>();
     private Link link;
+    private PairInvite.Credentials pendingInvite;
     private Screen page = Screen.LIST;
     private boolean sent;
     private boolean completed;
@@ -97,6 +98,27 @@ public final class MainActivity extends Activity {
             link = null;
         }
         render(false);
+        handleInvite(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleInvite(intent);
+    }
+
+    private void handleInvite(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        android.net.Uri data = intent.getData();
+        if (data == null || !"duet".equals(data.getScheme()) || !"join".equals(data.getHost())) return;
+        try {
+            pendingInvite = PairInvite.parse(data.toString());
+            android.widget.Toast.makeText(this, "Ссылка приглашения открыта. Введите адрес телефона-хоста.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            open(Screen.PAIR);
+        } catch (IllegalArgumentException error) {
+            android.widget.Toast.makeText(this, error.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override protected void onStart() {
@@ -164,6 +186,7 @@ public final class MainActivity extends Activity {
     }
 
     private void disconnect() {
+        pendingInvite = null;
         prefs.edit().remove("base").remove("code").remove("pin").remove("shared").apply();
         link = null;
         shared = new ArrayList<>();
@@ -491,11 +514,16 @@ public final class MainActivity extends Activity {
             add(content,disconnect,dp(52),24);
             return;
         }
-        label(content,"Вставьте приглашение от телефона-хоста.",15,MUTED,null,8);
-        label(content,"Код или приглашение",14,INK,MEDIUM,23);
-        EditText code = field("Вставьте приглашение целиком","",340,false,InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        label(content, pendingInvite == null
+                        ? "Вставьте ссылку приглашения и адрес телефона-хоста."
+                        : "Ссылка приглашения уже открыта. Осталось ввести адрес телефона-хоста.",
+                15,MUTED,null,8);
+        label(content,"Ссылка приглашения",14,INK,MEDIUM,23);
+        String preset = pendingInvite == null ? ""
+                : PairInvite.link(pendingInvite.code(), pendingInvite.pin());
+        EditText code = field("duet://join/...",preset,340,false,InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         add(content,code,-2,7);
-        label(content,"Адрес только для старого кода",14,INK,MEDIUM,15);
+        label(content,"Адрес телефона-хоста",14,INK,MEDIUM,15);
         EditText base = field("http://192.168.1.10:8765","",220,false,InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         add(content,base,-2,7);
         TextView message = label(content,"",14,WINE,MEDIUM,12);
@@ -510,6 +538,7 @@ public final class MainActivity extends Activity {
                     sent = link.sender();
                     completed = false;
                     remember(link);
+                    pendingInvite = null;
                     updateShared(values);
                     open(Screen.LIST);
                 }, message::setText);
@@ -540,15 +569,17 @@ public final class MainActivity extends Activity {
         } else if (status.urls().isEmpty()) {
             label(content, "Мобильная сеть пока не выдала публичный адрес. Для связи из другой сети нужен доступный адрес оператора.", 15, MUTED, null, 8);
         } else {
-            label(content, "Отправьте приглашение. Телефон отправителя должен иметь доступ к этому мобильному адресу.", 15, MUTED, null, 8);
+            label(content, "Отправьте ссылку приглашения и адрес телефона-хоста отдельными сообщениями.", 15, MUTED, null, 8);
             for (String endpoint : status.urls()) {
                 boolean ipv6 = endpoint.startsWith("https://[");
-                TextView share = action(ipv6 ? "Поделиться приглашением IPv6" : "Поделиться приглашением IPv4",
+                TextView address = label(content, "Адрес хоста: " + endpoint, 14, MUTED, null, 8);
+                address.setTextIsSelectable(true);
+                TextView share = action(ipv6 ? "Поделиться ссылкой (IPv6)" : "Поделиться ссылкой (IPv4)",
                         15, WHITE, WINE, 16, () -> {
                     String code = PhoneHostService.codes(this).sender();
                     Intent message = new Intent(Intent.ACTION_SEND).setType("text/plain");
-                    message.putExtra(Intent.EXTRA_TEXT, "duet:v1|" + endpoint + "|" + code + "|" + status.pin());
-                    startActivity(Intent.createChooser(message, "Приглашение в «Дуэт»"));
+                    message.putExtra(Intent.EXTRA_TEXT, PairInvite.link(code, status.pin()));
+                    startActivity(Intent.createChooser(message, "Ссылка приглашения в «Дуэт»"));
                 });
                 add(content, share, dp(52), 12);
             }
