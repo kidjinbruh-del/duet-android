@@ -1,0 +1,8 @@
+/.gradle/
+/.android/
+/local.properties
+/**/build/
+/relay/__pycache__/
+/relay/*.sqlite*
+/dist/
+/analytics.settings

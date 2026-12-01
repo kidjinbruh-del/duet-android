@@ -1,0 +1,13 @@
+<resources>
+    <style name="DuetBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#9F3F4A</item>
+        <item name="android:windowBackground">#FAF6F1</item>
+        <item name="android:statusBarColor">#FAF6F1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="AppTheme" parent="DuetBase">
+        <item name="android:navigationBarColor">#2A201F</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <style name="AppTheme" parent="DuetBase">
+        <item name="android:navigationBarColor">#FAF6F1</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>
